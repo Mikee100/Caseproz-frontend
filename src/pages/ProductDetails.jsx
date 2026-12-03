@@ -10,6 +10,7 @@ import ProductCard from '../components/ProductCard';
 import SeoMeta from '../components/SeoMeta';
 import LoadingState from '../components/LoadingState';
 import { buildProductSeo } from '../utils/seo';
+import ColorPicker from '../components/ColorPicker';
 
 const buildVariantDisplayName = (variant) => {
     if (!variant) return 'Option';
@@ -233,6 +234,12 @@ const ProductDetails = () => {
         setZoomTransform(null);
     };
 
+    const handleSelectColorVariant = (sku) => {
+    setSelectedVariantSku(sku);
+    const variant = (product?.variants || []).find((v) => v.sku === sku);
+    if (variant?.image) handleSelectMainImage(variant.image);
+};
+
     const handleThumbPreview = (imageUrl) => {
         if (typeof window !== 'undefined' && !window.matchMedia('(hover: hover)').matches) return;
         setHoverImage(imageUrl);
@@ -373,6 +380,13 @@ const ProductDetails = () => {
     const reviewsCount = Number(product.reviewsCount || product.numReviews || 0);
     const hasReviews = ratingValue > 0 && reviewsCount > 0;
     const variantSelectorLabel = getVariantSelectorLabel(product);
+
+    const variantList = Array.isArray(product.variants) ? product.variants : [];
+    const isColorOnly =
+    variantList.length >= 2 &&
+    variantList.every((v) => v.color && !v.style) &&
+    new Set(variantList.map((v) => String(v.color).trim().toLowerCase())).size === variantList.length;
+
     const metaCategories = Array.from(
         new Map(
             [
@@ -588,8 +602,17 @@ const ProductDetails = () => {
                         </span>
                     </div>
 
-                    {Array.isArray(product.variants) && product.variants.length > 0 && (
-                        <section className="pd-variants-gallery pd-variants-gallery--inline">
+                        {isColorOnly && (
+    <ColorPicker
+        variants={product.variants}
+        selectedSku={selectedVariantSku}
+        onSelect={handleSelectColorVariant}
+    />
+)}
+
+{!isColorOnly && Array.isArray(product.variants) && product.variants.length > 0 && (
+    <section className="pd-variants-gallery pd-variants-gallery--inline">
+<section className="pd-variants-gallery pd-variants-gallery--inline">
                             <div className="pd-variants-gallery-header">
                                 <span className="pd-variants-label">{variantSelectorLabel}</span>
                             </div>
@@ -631,6 +654,10 @@ const ProductDetails = () => {
                                 })}
                             </div>
                         </section>
+
+    </section>
+                        
+                        
                     )}
 
                     {product.keyFeatures && product.keyFeatures.length > 0 && (

@@ -76,7 +76,7 @@ const Header = ({ isCartOpen, setIsCartOpen }) => {
     useEffect(() => {
         const fetchNavData = async () => {
             try {
-                const brandsRes = await apiFetch(`${import.meta.env.VITE_API_URL}/api/brands`);
+                const brandsRes = await apiFetch(`${import.meta.env.VITE_API_URL}/api/brands?inStock=true`);
 
                 setDynamicBrands(Array.isArray(brandsRes.data) ? brandsRes.data : brandsRes);
             } catch (err) {

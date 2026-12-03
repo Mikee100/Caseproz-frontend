@@ -3,15 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useSiteConfig } from '../../context/SiteConfigContext';
 import { apiFetch } from '../../utils/apiClient';
 
-const emptySlide = () => ({
-    title: '',
-    subtitle: '',
-    image: '',
-    cta: '',
-    link: '',
-    color: '#E1261C',
-    active: true,
-});
+
 
 const emptyCollection = () => ({
     id: '',
@@ -34,7 +26,6 @@ const SiteSettings = () => {
     const [taxRate, setTaxRate] = useState(16);
     const [promoBarText, setPromoBarText] = useState('');
     const [promoBarLink, setPromoBarLink] = useState('');
-    const [heroSlides, setHeroSlides] = useState([]);
     const [curatedCollections, setCuratedCollections] = useState([]);
     const [homeShowcaseCategories, setHomeShowcaseCategories] = useState('');
     const [globalLowStockThreshold, setGlobalLowStockThreshold] = useState(5);
@@ -42,55 +33,6 @@ const SiteSettings = () => {
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
 
-    useEffect(() => {
-        if (!config) return;
-
-        setTaxRate(
-            typeof config.taxRate === 'number'
-                ? Math.round(config.taxRate * 100)
-                : 16
-        );
-        setPromoBarText(config.promoBarText || '');
-        setPromoBarLink(config.promoBarLink || '');
-        setHeroSlides(
-            Array.isArray(config.heroSlides) && config.heroSlides.length
-                ? config.heroSlides
-                : [emptySlide()]
-        );
-        setCuratedCollections(
-            Array.isArray(config.curatedCollections) && config.curatedCollections.length
-                ? config.curatedCollections
-                : []
-        );
-        setHomeShowcaseCategories(toCsv(config.homeShowcaseCategories));
-        setGlobalLowStockThreshold(
-            typeof config.globalLowStockThreshold === 'number' ? config.globalLowStockThreshold : 5
-        );
-    }, [config]);
-
-    const updateSlide = (index, field, value) => {
-        setHeroSlides((prev) => {
-            const next = [...prev];
-            next[index] = { ...next[index], [field]: value };
-            return next;
-        });
-    };
-
-    const addSlide = () => setHeroSlides((prev) => [...prev, emptySlide()]);
-    const removeSlide = (index) =>
-        setHeroSlides((prev) => prev.filter((_, i) => i !== index));
-
-    const moveSlide = (index, direction) => {
-        setHeroSlides((prev) => {
-            const next = [...prev];
-            const newIndex = index + direction;
-            if (newIndex < 0 || newIndex >= next.length) return prev;
-            const tmp = next[index];
-            next[index] = next[newIndex];
-            next[newIndex] = tmp;
-            return next;
-        });
-    };
 
     const updateCollection = (index, field, value) => {
         setCuratedCollections((prev) => {
@@ -118,7 +60,6 @@ const SiteSettings = () => {
                 taxRate: Number(taxRate) / 100,
                 promoBarText,
                 promoBarLink,
-                heroSlides,
                 curatedCollections,
                 homeShowcaseCategories: fromCsv(homeShowcaseCategories),
                 globalLowStockThreshold: Number(globalLowStockThreshold),
@@ -178,7 +119,8 @@ const SiteSettings = () => {
                 Site Settings & Promotions
             </h1>
             <p style={{ color: '#6b7280', marginBottom: '24px', fontSize: '14px' }}>
-                Control tax rate, global promo bar, homepage hero slider, and curated collections
+                Control tax rate, global promo bar, and curated collections
+without redeploying. Manage homepage banners from Hero Banners.
                 without redeploying.
             </p>
 
@@ -262,179 +204,6 @@ const SiteSettings = () => {
                     </div>
                 </div>
 
-                <div style={styles.card}>
-                    <h2 style={styles.sectionTitle}>Homepage hero slider</h2>
-                    <p style={{ fontSize: '13px', color: '#6b7280', marginBottom: '12px' }}>
-                        These slides power the large hero carousel on the homepage. If left empty,
-                        the default hard-coded slides will be used.
-                    </p>
-                    {heroSlides.map((slide, index) => (
-                        <div
-                            key={index}
-                            style={{
-                                borderRadius: '12px',
-                                border: '1px solid #e5e7eb',
-                                padding: '14px',
-                                marginBottom: '12px',
-                                backgroundColor: '#f9fafb',
-                            }}
-                        >
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    marginBottom: '10px',
-                                }}
-                            >
-                                <strong style={{ fontSize: '13px', color: '#374151' }}>
-                                    Slide #{index + 1}
-                                </strong>
-                                <div style={{ display: 'flex', gap: '6px' }}>
-                                    <button
-                                        type="button"
-                                        onClick={() => moveSlide(index, -1)}
-                                        disabled={index === 0}
-                                        style={{
-                                            border: 'none',
-                                            background: 'transparent',
-                                            fontSize: '11px',
-                                            color: index === 0 ? '#d1d5db' : '#6b7280',
-                                            cursor: index === 0 ? 'default' : 'pointer',
-                                        }}
-                                    >
-                                        ↑
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => moveSlide(index, 1)}
-                                        disabled={index === heroSlides.length - 1}
-                                        style={{
-                                            border: 'none',
-                                            background: 'transparent',
-                                            fontSize: '11px',
-                                            color:
-                                                index === heroSlides.length - 1
-                                                    ? '#d1d5db'
-                                                    : '#6b7280',
-                                            cursor:
-                                                index === heroSlides.length - 1
-                                                    ? 'default'
-                                                    : 'pointer',
-                                        }}
-                                    >
-                                        ↓
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => removeSlide(index)}
-                                        style={{
-                                            border: 'none',
-                                            background: 'transparent',
-                                            fontSize: '11px',
-                                            color: '#dc2626',
-                                            cursor: 'pointer',
-                                        }}
-                                    >
-                                        Remove
-                                    </button>
-                                </div>
-                            </div>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.2fr 0.8fr', gap: '10px' }}>
-                                <div>
-                                    <label style={styles.label}>Title</label>
-                                    <input
-                                        type="text"
-                                        value={slide.title || ''}
-                                        onChange={(e) => updateSlide(index, 'title', e.target.value)}
-                                        style={styles.input}
-                                    />
-                                    <label style={{ ...styles.label, marginTop: '8px' }}>
-                                        Subtitle
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={slide.subtitle || ''}
-                                        onChange={(e) => updateSlide(index, 'subtitle', e.target.value)}
-                                        style={styles.input}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={styles.label}>Image URL</label>
-                                    <input
-                                        type="text"
-                                        value={slide.image || ''}
-                                        onChange={(e) => updateSlide(index, 'image', e.target.value)}
-                                        style={styles.input}
-                                    />
-                                    <label style={{ ...styles.label, marginTop: '8px' }}>
-                                        CTA Label
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={slide.cta || ''}
-                                        onChange={(e) => updateSlide(index, 'cta', e.target.value)}
-                                        placeholder="e.g. Shop Now"
-                                        style={styles.input}
-                                    />
-                                </div>
-                                <div>
-                                    <label style={styles.label}>CTA Link</label>
-                                    <input
-                                        type="text"
-                                        value={slide.link || ''}
-                                        onChange={(e) => updateSlide(index, 'link', e.target.value)}
-                                        placeholder="/category/Accessories"
-                                        style={styles.input}
-                                    />
-                                    <label style={{ ...styles.label, marginTop: '8px' }}>
-                                        Accent Color
-                                    </label>
-                                    <input
-                                        type="color"
-                                        value={slide.color || '#E1261C'}
-                                        onChange={(e) => updateSlide(index, 'color', e.target.value)}
-                                        style={{
-                                            width: '100%',
-                                            height: '38px',
-                                            padding: 0,
-                                            borderRadius: '8px',
-                                            border: '1px solid #e5e7eb',
-                                        }}
-                                    />
-                                    <label style={{ ...styles.label, marginTop: '8px' }}>
-                                        Active
-                                    </label>
-                                    <input
-                                        type="checkbox"
-                                        checked={slide.active !== false}
-                                        onChange={(e) =>
-                                            updateSlide(index, 'active', e.target.checked)
-                                        }
-                                    />{' '}
-                                    <span style={{ fontSize: '12px', color: '#6b7280' }}>
-                                        Show this slide
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                    <button
-                        type="button"
-                        onClick={addSlide}
-                        style={{
-                            marginTop: '8px',
-                            padding: '8px 14px',
-                            borderRadius: '8px',
-                            border: '1px dashed #d1d5db',
-                            backgroundColor: '#f9fafb',
-                            fontSize: '13px',
-                            cursor: 'pointer',
-                        }}
-                    >
-                        + Add slide
-                    </button>
-                </div>
 
                 <div style={styles.card}>
                     <h2 style={styles.sectionTitle}>Curated collections</h2>

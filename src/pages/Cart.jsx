@@ -348,17 +348,39 @@ const Cart = () => {
                                         </div>
                                     </div>
 
-                                    <div
-                                        className="cart-subtotal-cell"
-                                        style={{
-                                            textAlign: 'right',
-                                            fontSize: '14px',
-                                            fontWeight: 600,
-                                        }}
-                                    >
-                                        <span className="cart-mobile-label">Subtotal</span>
-                                        KSh {(item.price * item.quantity).toLocaleString()}
-                                    </div>
+                                  <div
+    className="cart-subtotal-cell"
+    style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        gap: '14px',
+        fontSize: '14px',
+        fontWeight: 600,
+    }}
+>
+    <span className="cart-mobile-label">Subtotal</span>
+    <span>KSh {(item.price * item.quantity).toLocaleString()}</span>
+    <button
+        type="button"
+        className="cart-remove-btn"
+        onClick={() => removeFromCart(item._id, item.variantSku)}
+        aria-label={`Remove ${item.name} from cart`}
+        title="Remove"
+        style={{
+            border: 'none',
+            background: 'none',
+            color: '#9ca3af',
+            cursor: 'pointer',
+            padding: '6px',
+            fontSize: '15px',
+        }}
+        onMouseEnter={(e) => { e.currentTarget.style.color = '#E41E26'; }}
+        onMouseLeave={(e) => { e.currentTarget.style.color = '#9ca3af'; }}
+    >
+        <i className="fas fa-trash"></i>
+    </button>
+</div>
                                 </div>
                             ))}
                         </div>
