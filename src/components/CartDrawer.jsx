@@ -2,6 +2,19 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 
+const MAX_PER_ITEM = 10; // keep in sync with CartContext
+
+const stepperBtn = (disabled) => ({
+    width: '26px',
+    height: '26px',
+    borderRadius: '50%',
+    border: '1px solid #ddd',
+    background: 'white',
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    opacity: disabled ? 0.4 : 1,
+    lineHeight: 1,
+});
+
 const CartDrawer = ({ isOpen, onClose }) => {
     const { cart, removeFromCart, updateQuantity, cartTotal, clearCart } = useCart();
 
@@ -66,57 +79,94 @@ const CartDrawer = ({ isOpen, onClose }) => {
                             <p style={{ color: '#999' }}>Your cart is empty</p>
                         </div>
                     ) : (
-                        cart.map((item) => (
-                            <div key={item._id} className="cart-item" style={{
-                                display: 'grid',
-                                gridTemplateColumns: '80px 1fr auto',
-                                gap: '15px',
-                                marginBottom: '20px',
-                                paddingBottom: '15px',
-                                borderBottom: '1px solid #f9f9f9'
-                            }}>
-                                <img
-                                    src={item.images[0]}
-                                    alt={item.name}
-                                    loading="lazy"
-                                    decoding="async"
-                                    style={{ width: '80px', height: '80px', objectFit: 'contain', backgroundColor: '#f9f9f9', borderRadius: '8px' }}
-                                />
-                                <div>
-                                    <h4 style={{ fontSize: '14px', margin: '0 0 5px 0', fontWeight: 'bold' }}>{item.name}</h4>
-                                    <p style={{ fontSize: '14px', color: '#E41E26', fontWeight: 'bold', margin: '0 0 10px 0' }}>KSh {item.price.toLocaleString()}</p>
-                                    <div className="quantity-controls" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        cart.map((item) => {
+                            // Variant-aware identity: the context keys items by productId + variantSku.
+                            const variantSku = item.variantSku || '';
+                            const itemKey = `${item._id}::${variantSku}`;
+                            const unitPrice = Number(item.price || 0);
+                            const quantity = Number(item.quantity || 1);
+                            const stockCap = typeof item.stock === 'number' && item.stock > 0 ? item.stock : MAX_PER_ITEM;
+                            const maxQty = Math.min(stockCap, MAX_PER_ITEM);
+                            const image = (Array.isArray(item.images) && item.images[0]) || '/placeholder-product.svg';
+                            const variantText = item.variantLabel || item.variantColor || '';
+
+                            return (
+                                <div key={itemKey} className="cart-item" style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: '80px 1fr auto',
+                                    gap: '15px',
+                                    marginBottom: '20px',
+                                    paddingBottom: '15px',
+                                    borderBottom: '1px solid #f9f9f9'
+                                }}>
+                                    <img
+                                        src={image}
+                                        alt={item.name}
+                                        loading="lazy"
+                                        decoding="async"
+                                        onError={(e) => {
+                                            e.currentTarget.onerror = null;
+                                            e.currentTarget.src = '/placeholder-product.svg';
+                                        }}
+                                        style={{ width: '80px', height: '80px', objectFit: 'contain', backgroundColor: '#f9f9f9', borderRadius: '8px' }}
+                                    />
+                                    <div>
+                                        <h4 style={{ fontSize: '14px', margin: '0 0 4px 0', fontWeight: 'bold' }}>{item.name}</h4>
+                                        {variantText && (
+                                            <p style={{ fontSize: '12px', color: '#6b7280', margin: '0 0 4px 0' }}>{variantText}</p>
+                                        )}
+                                        <p style={{ fontSize: '13px', color: '#374151', margin: '0 0 10px 0' }}>
+                                            KSh {unitPrice.toLocaleString()} each
+                                        </p>
+                                        <div className="quantity-controls" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                            <button
+                                                type="button"
+                                                aria-label={`Decrease quantity of ${item.name}`}
+                                                disabled={quantity <= 1}
+                                                onClick={() => updateQuantity(item._id, quantity - 1, variantSku)}
+                                                style={stepperBtn(quantity <= 1)}
+                                            >
+                                                -
+                                            </button>
+                                            <span style={{ fontSize: '14px', fontWeight: 'bold', minWidth: '18px', textAlign: 'center' }}>
+                                                {quantity}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                aria-label={`Increase quantity of ${item.name}`}
+                                                disabled={quantity >= maxQty}
+                                                onClick={() => updateQuantity(item._id, quantity + 1, variantSku)}
+                                                style={stepperBtn(quantity >= maxQty)}
+                                            >
+                                                +
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-end' }}>
                                         <button
-                                            onClick={() => updateQuantity(item._id, item.quantity - 1)}
-                                            style={{ width: '24px', height: '24px', borderRadius: '50%', border: '1px solid #ddd', background: 'white', cursor: 'pointer' }}
+                                            type="button"
+                                            aria-label={`Remove ${item.name} from cart`}
+                                            title="Remove"
+                                            onClick={() => removeFromCart(item._id, variantSku)}
+                                            style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', padding: '4px' }}
+                                            onMouseEnter={(e) => { e.currentTarget.style.color = '#E41E26'; }}
+                                            onMouseLeave={(e) => { e.currentTarget.style.color = '#9ca3af'; }}
                                         >
-                                            -
+                                            <i className="fas fa-trash"></i>
                                         </button>
-                                        <span style={{ fontSize: '14px', fontWeight: 'bold' }}>{item.quantity}</span>
-                                        <button
-                                            onClick={() => updateQuantity(item._id, item.quantity + 1)}
-                                            style={{ width: '24px', height: '24px', borderRadius: '50%', border: '1px solid #ddd', background: 'white', cursor: 'pointer' }}
-                                        >
-                                            +
-                                        </button>
+                                        <span style={{ fontSize: '14px', color: '#E41E26', fontWeight: 'bold' }}>
+                                            KSh {(unitPrice * quantity).toLocaleString()}
+                                        </span>
                                     </div>
                                 </div>
-                                <button
-                                    onClick={() => {
-                                        removeFromCart(item._id);
-                                    }}
-                                    style={{ background: 'none', border: 'none', color: '#ccc', cursor: 'pointer', alignSelf: 'start' }}
-                                >
-                                    <i className="fas fa-trash"></i>
-                                </button>
-                            </div>
-                        ))
+                            );
+                        })
                     )}
                 </div>
 
                 {cart.length > 0 && (
                     <div className="cart-footer" style={{ borderTop: '1px solid #eee', paddingTop: '20px', marginTop: '20px' }}>
-                        <div style={{ display: 'flex', justifyContext: 'space-between', marginBottom: '20px', fontWeight: 'bold', fontSize: '18px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px', fontWeight: 'bold', fontSize: '18px' }}>
                             <span style={{ flex: 1 }}>Total:</span>
                             <span style={{ color: '#E41E26' }}>KSh {cartTotal.toLocaleString()}</span>
                         </div>

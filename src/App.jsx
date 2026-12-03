@@ -46,6 +46,7 @@ const Discounts = lazy(() => import('./pages/Admin/Discounts'));
 const OrderDetailsAdmin = lazy(() => import('./pages/Admin/OrderDetailsAdmin'));
 const AdminCategoriesBrands = lazy(() => import('./pages/Admin/AdminCategoriesBrands'));
 const HomeSections = lazy(() => import('./pages/Admin/HomeSections'));
+const HeroBanners = lazy(() => import('./pages/Admin/HeroBanners'));
 const DeliveryRoutes = lazy(() => import('./pages/Admin/DeliveryRoutes'));
 const MerchandisingDiagnostics = lazy(() => import('./pages/Admin/MerchandisingDiagnostics'));
 const AuditLog = lazy(() => import('./pages/Admin/AuditLog'));
@@ -123,6 +124,7 @@ function App() {
                   <Route path="discounts" element={<Discounts />} />
                   <Route path="categories-brands" element={<AdminCategoriesBrands />} />
                   <Route path="home-sections" element={<HomeSections />} />
+                  <Route path="hero-banners" element={<HeroBanners />} />
                   <Route path="merchandising-diagnostics" element={<MerchandisingDiagnostics />} />
                   <Route path="audit-log" element={<AuditLog />} />
                   <Route path="delivery-routes" element={<DeliveryRoutes />} />

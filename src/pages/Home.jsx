@@ -9,6 +9,7 @@ import SkeletonProduct from '../components/SkeletonProduct';
 import ErrorBanner from '../components/ErrorBanner';
 import { apiFetch, ApiError } from '../utils/apiClient';
 import SeoMeta from '../components/SeoMeta';
+import HomeSlider from '../components/HomeSlider';
 import {
     buildLocalBusinessSchema,
     buildOrganizationSchema,
@@ -591,6 +592,9 @@ const Home = () => {
 
             {error && <ErrorBanner message={error} />}
 
+                <HomeSlider />
+
+
             <section
                 className="home-premium-hero home-premium-hero-carousel"
                 aria-label="Featured product carousel"
@@ -915,7 +919,9 @@ const Home = () => {
 
                                                 <div className="home-new-arrivals-meta-row">
                                                     <div className="home-new-arrivals-price-wrap home-featured-savings-price-wrap">
-                                                        <span className="home-new-arrivals-price-old">{formatKes(product.originalPrice)}</span>
+                                                        {Number(product?.originalPrice || 0) > Number(product?.price || 0) && (
+    <span className="home-new-arrivals-price-old">{formatKes(product.originalPrice)}</span>
+)}
                                                         <span className="home-new-arrivals-price-current">{formatKes(product.price)}</span>
                                                     </div>
 
