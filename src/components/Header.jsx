@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -39,7 +39,7 @@ const SHOP_MEGA_SECTIONS = [
         items: [
             { label: 'Anker', path: '/brand/anker' },
             { label: 'Soundcore', path: '/brand/soundcore' },
-            { label: 'All Brands', path: '/search?q=brands' },
+            { label: 'All Brands', path: '/brands' },
         ],
     },
     {
@@ -213,7 +213,7 @@ const Header = ({ isCartOpen, setIsCartOpen }) => {
         <>
             <header className={`modern-header ${isMobileSearchOpen ? 'mobile-search-open' : ''}`}>
                 <div className="top-banner" role="status" aria-live="polite">
-                    Premium Anker &amp; Soundcore products in Kenya • Fast delivery • Secure payments
+                    Premium Anker &amp; Soundcore products in Kenya â€¢ Fast delivery â€¢ Secure payments
                 </div>
 
                 <div className="main-nav-wrapper">
@@ -468,7 +468,7 @@ const Header = ({ isCartOpen, setIsCartOpen }) => {
                         </div>
                     </div>
 
-                    {/* Mobile Search Bar – shown below logo row on small screens */}
+                    {/* Mobile Search Bar â€“ shown below logo row on small screens */}
                     <div className={`mobile-search-bar ${isMobileSearchOpen ? 'open' : ''}`} aria-hidden={!isMobileSearchOpen}>
                         <form className="mobile-search-form" onSubmit={handleMobileSearch}>
                             <i className="fas fa-search"></i>
@@ -607,7 +607,7 @@ const Header = ({ isCartOpen, setIsCartOpen }) => {
                             {BRANDS_LIST.length > mobileDrawerBrands.length && (
                                 <li>
                                     <Link
-                                        to="/search"
+                                        to="/brands"
                                         className="drawer-brand-all"
                                         onClick={() => setIsMobileMenuOpen(false)}
                                     >
@@ -653,3 +653,5 @@ const Header = ({ isCartOpen, setIsCartOpen }) => {
 };
 
 export default Header;
+
+

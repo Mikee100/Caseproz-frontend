@@ -9,13 +9,29 @@ const statusLabel = {
     critical: 'Critical',
 };
 
+// Attention first: critical, then warning, then healthy
+const statusRank = { critical: 0, warning: 1, healthy: 2 };
+
+const formatUptime = (totalSeconds) => {
+    const s = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    if (d > 0) return `${d}d ${h}h ${m}m`;
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m ${s % 60}s`;
+    return `${s}s`;
+};
+
 const Health = () => {
     const [health, setHealth] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState('');
 
-    const fetchHealth = async () => {
-        setLoading(true);
+    const fetchHealth = async ({ background = false } = {}) => {
+        if (background) setRefreshing(true);
+        else setLoading(true);
         setError('');
         try {
             const data = await apiFetch(`${import.meta.env.VITE_API_URL}/api/analytics/health`);
@@ -24,6 +40,7 @@ const Health = () => {
             setError(err.message || 'Unable to load health summary');
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
     };
 
@@ -31,121 +48,186 @@ const Health = () => {
         fetchHealth();
     }, []);
 
-    const counts = useMemo(() => {
-        const sectors = Array.isArray(health?.sectors) ? health.sectors : [];
-        return {
+    const sectors = useMemo(() => {
+        const list = Array.isArray(health?.sectors) ? [...health.sectors] : [];
+        return list.sort((a, b) => (statusRank[a.status] ?? 3) - (statusRank[b.status] ?? 3));
+    }, [health]);
+
+    const counts = useMemo(
+        () => ({
             healthy: sectors.filter((s) => s.status === 'healthy').length,
             warning: sectors.filter((s) => s.status === 'warning').length,
             critical: sectors.filter((s) => s.status === 'critical').length,
-        };
-    }, [health]);
+        }),
+        [sectors]
+    );
 
     if (loading) {
         return (
-            <div className="health-page-state">
+            <div className="cph cph-state">
                 <div className="loading-spinner large"></div>
-                <p className="health-state-text">Loading system health...</p>
+                <p>Checking system health…</p>
             </div>
         );
     }
 
-    if (error) {
+    // Failed first load: nothing to show yet
+    if (error && !health) {
         return (
-            <div className="health-page-state health-error">
-                <p>{error}</p>
-                <button type="button" onClick={fetchHealth} className="health-action-btn">
-                    Retry
-                </button>
+            <div className="cph">
+                <div className="cph-error" role="alert">
+                    <p>{error}</p>
+                    <button type="button" onClick={() => fetchHealth()} className="cph-btn">
+                        Try again
+                    </button>
+                </div>
             </div>
         );
     }
 
-    const sectors = Array.isArray(health?.sectors) ? health.sectors : [];
+    const overall = health?.overallStatus;
+    const total = sectors.length;
+    const needAttention = counts.warning + counts.critical;
+
+    const headline =
+        total === 0
+            ? 'No sector data was returned.'
+            : needAttention === 0
+              ? `All ${total} sectors are running normally.`
+              : counts.critical > 0
+                ? `${counts.critical} ${counts.critical === 1 ? 'sector is' : 'sectors are'} critical${
+                      counts.warning > 0 ? ` and ${counts.warning} on warning` : ''
+                  }.`
+                : `${counts.warning} ${counts.warning === 1 ? 'sector needs' : 'sectors need'} a look.`;
+
+    const lowStock = Array.isArray(health?.lowStockPreview) ? health.lowStockPreview : [];
 
     return (
-        <div className="health-page">
-            <header className="health-header">
+        <div className="cph">
+            <header className="cph-head">
                 <div>
-                    <h1 className="health-title">System Health</h1>
-                    <p className="health-subtitle">Operational status across critical admin sectors.</p>
+                    <h1 className="cph-title">System health</h1>
+                    <p className="cph-sub">Live status of each part of the store, most urgent first.</p>
                 </div>
-                <div className="health-header-actions">
-                    <button type="button" onClick={fetchHealth} className="health-action-btn">
-                        Refresh
+                <div className="cph-actions">
+                    <button
+                        type="button"
+                        onClick={() => fetchHealth({ background: true })}
+                        disabled={refreshing}
+                        className="cph-btn"
+                    >
+                        {refreshing ? 'Refreshing…' : 'Refresh'}
                     </button>
-                    <Link to="/admin/dashboard" className="health-link-btn">Back to dashboard</Link>
+                    <Link to="/admin/dashboard" className="cph-btn cph-btn-primary">
+                        Back to dashboard
+                    </Link>
                 </div>
             </header>
 
-            <section className={`health-overview health-${health?.overallStatus || 'healthy'}`}>
-                <div>
-                    <p className="health-overview-label">Overall status</p>
-                    <h2 className="health-overview-status">{statusLabel[health?.overallStatus] || 'Healthy'}</h2>
+            {error && (
+                <div className="cph-banner" role="alert">
+                    Couldn&apos;t refresh: {error}. Showing the last result.
                 </div>
-                <div className="health-overview-meta">
+            )}
+
+            <section className={`cph-overview is-${overall || 'unknown'}`} aria-label="Overall status">
+                <div className="cph-overview-main">
+                    <p className="cph-label">Overall status</p>
+                    <p className="cph-status-word">
+                        <span className="cph-dot" aria-hidden="true"></span>
+                        {statusLabel[overall] || 'Unknown'}
+                    </p>
+                    <p className="cph-headline">{headline}</p>
+
+                    {total > 0 && (
+                        <>
+                            <div
+                                className="cph-meter"
+                                role="img"
+                                aria-label={`${counts.healthy} healthy, ${counts.warning} warning, ${counts.critical} critical`}
+                            >
+                                {counts.healthy > 0 && (
+                                    <span className="is-healthy" style={{ flexGrow: counts.healthy }} />
+                                )}
+                                {counts.warning > 0 && (
+                                    <span className="is-warning" style={{ flexGrow: counts.warning }} />
+                                )}
+                                {counts.critical > 0 && (
+                                    <span className="is-critical" style={{ flexGrow: counts.critical }} />
+                                )}
+                            </div>
+                            <ul className="cph-legend">
+                                <li className="is-healthy">{counts.healthy} healthy</li>
+                                <li className="is-warning">{counts.warning} warning</li>
+                                <li className="is-critical">{counts.critical} critical</li>
+                            </ul>
+                        </>
+                    )}
+                </div>
+
+                <dl className="cph-facts">
                     <div>
-                        <p className="health-metric-label">Generated</p>
-                        <p className="health-metric-value">
-                            {health?.generatedAt ? new Date(health.generatedAt).toLocaleString() : '-'}
-                        </p>
+                        <dt>Server uptime</dt>
+                        <dd>{formatUptime(health?.uptimeSeconds)}</dd>
                     </div>
                     <div>
-                        <p className="health-metric-label">Node uptime</p>
-                        <p className="health-metric-value">{Number(health?.uptimeSeconds || 0).toLocaleString()}s</p>
+                        <dt>Last checked</dt>
+                        <dd className="cph-fact-small">
+                            {health?.generatedAt ? new Date(health.generatedAt).toLocaleString() : '—'}
+                        </dd>
                     </div>
-                </div>
+                </dl>
             </section>
 
-            <section className="health-mini-stats">
-                <div className="health-mini-card">
-                    <span>Healthy</span>
-                    <strong>{counts.healthy}</strong>
-                </div>
-                <div className="health-mini-card warning">
-                    <span>Warning</span>
-                    <strong>{counts.warning}</strong>
-                </div>
-                <div className="health-mini-card critical">
-                    <span>Critical</span>
-                    <strong>{counts.critical}</strong>
-                </div>
-            </section>
+            {sectors.length > 0 && (
+                <section className="cph-grid" aria-label="Sectors">
+                    {sectors.map((sector) => (
+                        <article key={sector.key} className={`cph-sector is-${sector.status}`}>
+                            <div className="cph-sector-head">
+                                <h2>{sector.title}</h2>
+                                <span className={`cph-tag is-${sector.status}`}>
+                                    {statusLabel[sector.status] || sector.status}
+                                </span>
+                            </div>
+                            {sector.summary && <p className="cph-sector-summary">{sector.summary}</p>}
+                            {Array.isArray(sector.metrics) && sector.metrics.length > 0 && (
+                                <dl className="cph-metrics">
+                                    {sector.metrics.map((metric) => (
+                                        <div key={`${sector.key}-${metric.label}`} className="cph-metric">
+                                            <dt>{metric.label}</dt>
+                                            <dd>{String(metric.value)}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            )}
+                        </article>
+                    ))}
+                </section>
+            )}
 
-            <section className="health-grid">
-                {sectors.map((sector) => (
-                    <article key={sector.key} className={`health-card ${sector.status}`}>
-                        <div className="health-card-head">
-                            <h3>{sector.title}</h3>
-                            <span className={`health-pill ${sector.status}`}>
-                                {statusLabel[sector.status] || sector.status}
-                            </span>
-                        </div>
-                        <p className="health-card-summary">{sector.summary}</p>
-                        <div className="health-card-metrics">
-                            {(sector.metrics || []).map((metric) => (
-                                <div key={`${sector.key}-${metric.label}`} className="health-card-metric-row">
-                                    <span>{metric.label}</span>
-                                    <strong>{String(metric.value)}</strong>
-                                </div>
-                            ))}
-                        </div>
-                    </article>
-                ))}
-            </section>
-
-            {Array.isArray(health?.lowStockPreview) && health.lowStockPreview.length > 0 && (
-                <section className="health-low-stock">
-                    <div className="health-low-stock-head">
-                        <h2>Low stock preview</h2>
-                        <Link to="/admin/productlist">Open product list</Link>
+            {lowStock.length > 0 && (
+                <section className="cph-panel" aria-labelledby="cph-lowstock">
+                    <div className="cph-panel-head">
+                        <h2 id="cph-lowstock">Low stock preview</h2>
+                        <Link to="/admin/productlist" className="cph-link">
+                            Open inventory
+                        </Link>
                     </div>
-                    <ul>
-                        {health.lowStockPreview.map((item) => (
-                            <li key={`${item._id}-${item.variantSku || 'base'}`}>
-                                <span className="name">{item.name}</span>
-                                <span className="stock">Stock {item.stock}</span>
-                            </li>
-                        ))}
+                    <ul className="cph-list">
+                        {lowStock.map((item) => {
+                            const out = Number(item.stock) <= 0;
+                            return (
+                                <li key={`${item._id}-${item.variantSku || 'base'}`} className="cph-list-item">
+                                    <span className="cph-item-name">
+                                        {item.name}
+                                        {item.variantSku && <em>{item.variantSku}</em>}
+                                    </span>
+                                    <span className={`cph-stock ${out ? 'is-out' : 'is-low'}`}>
+                                        {out ? 'Out' : `${item.stock} left`}
+                                    </span>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </section>
             )}
