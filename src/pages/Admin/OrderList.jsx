@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../utils/apiClient';
+const [updatingOrderId, setUpdatingOrderId] = useState(null);
+const [notice, setNotice] = useState(null); // { type: 'success' | 'error', text }
 
 const OrderList = () => {
     const { user } = useAuth();
@@ -75,24 +77,31 @@ const OrderList = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
 
-    const handleStatusChange = async (orderId, newStatus) => {
-        try {
-            const updatedOrder = await apiFetch(`${import.meta.env.VITE_API_URL}/api/orders/${orderId}/status`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ status: newStatus }),
-            });
+  const handleStatusChange = async (orderId, newStatus) => {
+    setUpdatingOrderId(orderId);
+    setNotice(null);
+    try {
+        const updatedOrder = await apiFetch(`${import.meta.env.VITE_API_URL}/api/orders/${orderId}/status`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: newStatus }),
+        });
 
-            setOrders((prev) =>
-                prev.map((order) => (order._id === orderId ? { ...order, ...updatedOrder } : order))
-            );
-        } catch (err) {
-            console.error(err);
-            setError(err.message || 'Failed to update order status');
-        }
-    };
+        // Keep the populated customer; the API returns user as a bare ID
+        setOrders((prev) =>
+            prev.map((order) =>
+                order._id === orderId ? { ...order, ...updatedOrder, user: order.user } : order
+            )
+        );
+        const label = statusOptions.find((o) => o.value === newStatus)?.label || newStatus;
+        setNotice({ type: 'success', text: `Order ${orderId.slice(-6).toUpperCase()} set to ${label}.` });
+    } catch (err) {
+        console.error(err);
+        setNotice({ type: 'error', text: err.message || 'Failed to update order status' });
+    } finally {
+        setUpdatingOrderId(null);
+    }
+};
 
     const toggleSelectOrder = (orderId) => {
         setSelectedOrderIds((prev) =>

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect } from 'react'
+﻿import React, { lazy, Suspense, useState, useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
@@ -19,6 +19,7 @@ const PaymentCallback = lazy(() => import('./pages/PaymentCallback'));
 const OrderDetails = lazy(() => import('./pages/OrderDetails'));
 const Category = lazy(() => import('./pages/Category'));
 const Brand = lazy(() => import('./pages/Brand'));
+const Brands = lazy(() => import('./pages/Brands'));
 const Search = lazy(() => import('./pages/Search'));
 const Profile = lazy(() => import('./pages/Profile'));
 const MyOrders = lazy(() => import('./pages/MyOrders'));
@@ -101,6 +102,7 @@ function App() {
               <Route path="/favourites" element={<Favourites />} />
               <Route path="/category/:categoryName" element={<Category />} />
               <Route path="/brand/:brandName" element={<Brand />} />
+              <Route path="/brands" element={<Brands />} />
               <Route path="/search" element={<Search />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/delivery" element={<Delivery />} />
@@ -143,3 +145,5 @@ function App() {
 }
 
 export default App
+
+
